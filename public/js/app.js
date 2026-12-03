@@ -1,5 +1,5 @@
 // Atlas Inc. INDUSTRIAL — Main Entry Point
-import { initDB, isDemo, getWishlist, addWishlistItem, removeWishlistItem } from './db.js';
+import { initDB, isDemo, getWishlist, addWishlistItem, removeWishlistItem, supabase } from './db.js';
 import { getState, setState, subscribe, setTheme, toggleTheme } from './store.js';
 import { registerRoute, navigate, initRouter, setBeforeEach } from './router.js';
 import { t, getLang, setLang } from './i18n.js';
@@ -19,6 +19,12 @@ const guard = fn => (p) => {
   }
   fn(p);
 };
+
+function escapeHtml(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
+  ));
+}
 
 // ===== HEADER =====
 function renderHeader() {
@@ -169,8 +175,9 @@ function renderNav() {
   if (bottomNav) bottomNav.innerHTML = html;
 
   if (sidebar) {
+    const myReqLabel = getLang() === 'gr' ? 'Τα αιτήματά μου' : 'My requests';
     const extra = state.user
-      ? `<a href="#/wishlist" class="nav-item" data-route="#/wishlist">${icons.heart}<span>${t('nav.wishlist')}</span>${wc > 0 ? `<span class="badge">${wc}</span>` : ''}</a><a href="#/settings" class="nav-item" data-route="#/settings">${icons.settings}<span>${t('nav.settings')}</span></a>`
+      ? `<a href="#/my-requests" class="nav-item" data-route="#/my-requests">${icons.clipboard}<span>${myReqLabel}</span></a><a href="#/wishlist" class="nav-item" data-route="#/wishlist">${icons.heart}<span>${t('nav.wishlist')}</span>${wc > 0 ? `<span class="badge">${wc}</span>` : ''}</a><a href="#/settings" class="nav-item" data-route="#/settings">${icons.settings}<span>${t('nav.settings')}</span></a>`
       : `<a href="#/login" class="nav-item" data-route="#/login">${icons.user}<span>${t('nav.login')}</span></a>`;
 
     sidebar.innerHTML = html + '<div style="flex:1"></div>' + extra;
@@ -311,13 +318,88 @@ function renderRequest(container, params) {
     button.disabled = true;
     button.innerHTML = '<span class="spinner"></span>';
 
-    await new Promise(resolve => setTimeout(resolve, 1500));
+    const resetButton = () => {
+      button.disabled = false;
+      button.textContent = t('req.submit');
+    };
 
-    button.disabled = false;
-    button.textContent = t('req.submit');
-    form.reset();
-    showSuccessModal();
+    const payload = {
+      user_id: getState().user.id,
+      equipment: container.querySelector('#req-equip').value,
+      service_type: container.querySelector('.chip-group[data-name="service"] .chip.active')?.dataset.value || null,
+      description: container.querySelector('#req-desc').value.trim(),
+      priority: container.querySelector('.chip-group[data-name="priority"] .chip.active')?.dataset.value || null,
+      contact_name: container.querySelector('#req-name').value.trim(),
+      contact_email: container.querySelector('#req-email').value.trim(),
+      contact_phone: container.querySelector('#req-phone').value.trim(),
+      company: container.querySelector('#req-company').value.trim() || null,
+    };
+
+    try {
+      const { data, error } = await supabase
+        .from('requests')
+        .insert(payload)
+        .select()
+        .single();
+
+      if (error) throw error;
+
+      // Αποστολή email επιβεβαίωσης (δεν μπλοκάρει την επιτυχία του αιτήματος)
+      try {
+        const { error: fnError } = await supabase.functions.invoke('send-request-confirmation', {
+          body: { request_id: data.id },
+        });
+        if (fnError) console.error('Email error:', fnError);
+      } catch (mailErr) {
+        console.error('Email error:', mailErr);
+      }
+
+      resetButton();
+      form.reset();
+      container.querySelectorAll('.chip-group .chip').forEach(c => c.classList.remove('active'));
+      showSuccessModal();
+    } catch (err) {
+      console.error(err);
+      resetButton();
+      showToast(err.message || (getLang() === 'gr' ? 'Η καταχώρηση απέτυχε.' : 'Submission failed.'), 'error');
+    }
   });
+}
+
+async function renderMyRequests(container) {
+  const isGreek = getLang() === 'gr';
+  container.innerHTML = `<div class="page"><h2 class="fade-up">${isGreek ? 'Τα αιτήματά μου' : 'My requests'}</h2><p class="caption" style="margin-top:16px">…</p></div>`;
+
+  const { data, error } = await supabase
+    .from('requests')
+    .select('*')
+    .eq('user_id', getState().user.id)
+    .order('created_at', { ascending: false });
+
+  if (error) {
+    container.innerHTML = `<div class="page"><h2>${isGreek ? 'Τα αιτήματά μου' : 'My requests'}</h2><p style="color:var(--error)">${escapeHtml(error.message)}</p></div>`;
+    return;
+  }
+
+  if (!data.length) {
+    container.innerHTML = `<div class="page"><h2 class="fade-up">${isGreek ? 'Τα αιτήματά μου' : 'My requests'}</h2><div class="empty-state fade-up"><p>${isGreek ? 'Δεν έχεις κάνει ακόμα αιτήματα.' : 'You have no requests yet.'}</p><a href="#/request" class="btn btn-primary" style="margin-top:16px">${t('home.cta')}</a></div></div>`;
+    return;
+  }
+
+  const equipLabel = k => { try { return t('equip.' + k); } catch { return k; } };
+  const svcLabel = k => (['1', '2', '3'].includes(k) ? t('svc.' + k + '.title') : '-');
+  const priLabel = k => (['low', 'medium', 'urgent'].includes(k) ? t('pri.' + k) : '-');
+
+  container.innerHTML = `<div class="page"><h2 class="fade-up">${isGreek ? 'Τα αιτήματά μου' : 'My requests'}</h2><div style="margin-top:16px">
+    ${data.map(r => `<div class="card fade-up" style="margin-bottom:12px">
+      <div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap">
+        <h3 style="font-size:16px">${escapeHtml(equipLabel(r.equipment))} · ${escapeHtml(svcLabel(r.service_type))}</h3>
+        <span class="caption">${new Date(r.created_at).toLocaleString('el-GR')}</span>
+      </div>
+      <p style="margin-top:8px">${escapeHtml(r.description)}</p>
+      <p class="caption" style="margin-top:8px">${isGreek ? 'Προτεραιότητα' : 'Priority'}: ${escapeHtml(priLabel(r.priority))} · ${isGreek ? 'Κατάσταση' : 'Status'}: <strong>${escapeHtml(r.status)}</strong></p>
+    </div>`).join('')}
+  </div></div>`;
 }
 
 function renderMap(container) {
@@ -574,6 +656,7 @@ async function init() {
   registerRoute('#/', guard(() => renderHome(main())));
   registerRoute('#/services', guard(() => renderServices(main())));
   registerRoute('#/request', guard(params => renderRequest(main(), params)));
+  registerRoute('#/my-requests', guard(() => renderMyRequests(main())));
   registerRoute('#/map', guard(() => {
     destroyMap();
     renderMap(main());
