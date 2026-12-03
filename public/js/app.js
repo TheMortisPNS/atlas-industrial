@@ -62,6 +62,82 @@ function renderHeader() {
 
   const backBtn = header.querySelector('#header-back');
   backBtn?.addEventListener('click', () => history.back());
+header.querySelector('#profile-btn')?.addEventListener('click', event => {
+  // Αν δεν είναι συνδεδεμένος, συνεχίζει κανονικά στο login.
+  if (!getState().user) return;
+
+  // Σταματά τη μετάβαση στις Ρυθμίσεις.
+  event.preventDefault();
+
+  // Αποφυγή πολλαπλών popup.
+  if (document.getElementById('logout-confirm')) return;
+
+  const isGreek = getLang() === 'gr';
+
+  const overlay = showModal(`
+    <h3 id="logout-title">
+      ${isGreek ? 'Αποσύνδεση' : 'Sign out'}
+    </h3>
+
+    <p style="margin:12px 0;color:var(--secondary)">
+      ${isGreek
+        ? 'Θέλεις σίγουρα να αποσυνδεθείς;'
+        : 'Are you sure you want to sign out?'}
+    </p>
+
+    <div style="display:flex;gap:12px;margin-top:20px">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        style="flex:1"
+        id="logout-cancel"
+      >
+        ${isGreek ? 'Ακύρωση' : 'Cancel'}
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-danger"
+        style="flex:1"
+        id="logout-confirm"
+      >
+        ${isGreek ? 'Αποσύνδεση' : 'Sign out'}
+      </button>
+    </div>
+  `);
+
+  const dialog = overlay.querySelector('.modal-content');
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('aria-labelledby', 'logout-title');
+
+  overlay.querySelector('#logout-cancel').addEventListener('click', () => {
+    closeModal(overlay);
+    header.querySelector('#profile-btn')?.focus();
+  });
+
+  overlay.querySelector('#logout-confirm').addEventListener('click', async event => {
+    const button = event.currentTarget;
+    button.disabled = true;
+
+    try {
+      await signOut();
+      setState({ user: null, wishlist: [] });
+      closeModal(overlay);
+      navigate('#/login');
+      renderNav();
+      renderHeader();
+    } catch (error) {
+      button.disabled = false;
+      showToast(
+        error.message || (isGreek
+          ? 'Η αποσύνδεση απέτυχε. Δοκίμασε ξανά.'
+          : 'Sign out failed. Please try again.'),
+        'error'
+      );
+    }
+  });
+}); 
 }
 
 // ===== NAV =====
