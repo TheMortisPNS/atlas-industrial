@@ -595,28 +595,44 @@ body:has(.auth-split) .sidebar {
     height: 100vh;
   }
 }
-/* ===== Login: αφαίρεση κενού scroll στο κινητό ===== */
+/* ===== Login: πλήρες κλείδωμα scroll στο κινητό ===== */
 html:has(.auth-split),
 body:has(.auth-split) {
   height: 100%;
   overflow: hidden;
+  overscroll-behavior: none;
+  background: var(--bg);
+}
+body:has(.auth-split) {
+  position: fixed;
+  inset: 0;
+  width: 100%;
 }
 body:has(.auth-split) #app {
   padding: 0 !important;
-  min-height: 0;
+  min-height: 0 !important;
 }
 .auth-split {
   height: 100vh;
   height: 100dvh;
-  overscroll-behavior: contain;
+  grid-template-rows: 160px 1fr;
+  overflow-y: auto;
+  overscroll-behavior: none;
   -webkit-overflow-scrolling: touch;
 }
 .auth-panel {
-  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+  align-items: flex-start;
+  padding: 24px 16px calc(24px + env(safe-area-inset-bottom, 0px));
 }
 @media (min-width: 1024px) {
+  .auth-split {
+    grid-template-rows: 1fr;
+    overflow: hidden;
+  }
   .auth-panel {
+    align-items: center;
     height: 100vh;
     height: 100dvh;
+    padding: 32px 16px;
   }
 }
