@@ -420,6 +420,7 @@ textarea {
     height: 36px;
   }
 }
+
 /* ===== Mobile header fit ===== */
 .header-back.hidden {
   display: none;
@@ -473,5 +474,124 @@ textarea {
 
   .toast {
     max-width: 100%;
+  }
+}
+
+/* ===== Login: split layout με φωτογραφία ===== */
+.auth-split {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: grid;
+  grid-template-columns: 1fr;
+  grid-template-rows: 220px 1fr;
+  background: var(--bg);
+  overflow-y: auto;
+}
+
+.auth-hero {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  padding: 24px;
+  color: #fff;
+  background:
+    linear-gradient(180deg, rgba(15, 19, 22, 0.1) 0%, rgba(15, 19, 22, 0.92) 100%),
+    url('../img/login-hero.png') center / cover no-repeat,
+    linear-gradient(135deg, #232C33, #0F1316);
+}
+
+.auth-hero::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: var(--accent);
+}
+
+.auth-hero-content {
+  position: relative;
+  z-index: 1;
+}
+
+.auth-hero-brand {
+  display: inline-block;
+  margin-bottom: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.auth-hero-title {
+  margin: 0 0 8px;
+  max-width: 480px;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.auth-hero-text {
+  margin: 0;
+  max-width: 420px;
+  font-size: 14px;
+  color: #B8C2CA;
+}
+
+.auth-panel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 0;
+  padding: 32px 16px;
+}
+
+.auth-panel > * {
+  width: 100%;
+  max-width: 420px;
+}
+
+/* Κρύβουμε το header και το nav όταν είμαστε στο login split */
+body:has(.auth-split) .top-header,
+body:has(.auth-split) .bottom-nav,
+body:has(.auth-split) .sidebar {
+  display: none !important;
+}
+
+@media (min-width: 1024px) {
+  .auth-split {
+    grid-template-columns: minmax(0, 1.3fr) minmax(440px, 1fr);
+    grid-template-rows: 1fr;
+    overflow-y: hidden;
+  }
+
+  .auth-hero {
+    padding: 64px;
+    align-items: flex-end;
+  }
+
+  .auth-hero::after {
+    top: 0;
+    bottom: 0;
+    left: auto;
+    right: 0;
+    width: 3px;
+    height: auto;
+  }
+
+  .auth-hero-title {
+    font-size: 38px;
+  }
+
+  .auth-hero-text {
+    font-size: 16px;
+  }
+
+  .auth-panel {
+    overflow-y: auto;
+    height: 100vh;
   }
 }
