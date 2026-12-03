@@ -1,7 +1,7 @@
 // Database layer — Supabase or localStorage demo
 import { SUPABASE_URL, SUPABASE_ANON_KEY } from './config.js';
 
-let supabase = null;
+export let supabase = null;
 export let isDemo = true;
 
 export async function initDB() {
