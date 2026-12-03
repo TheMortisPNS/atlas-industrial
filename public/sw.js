@@ -1,4 +1,4 @@
-const CACHE_NAME = 'atlas-v15';
+const CACHE_NAME = 'atlas-v16';
 const APP_SHELL = [
   './', './index.html', './offline.html', './manifest.json',
   './css/tokens.css', './css/base.css', './css/components.css', './css/layout.css',
@@ -33,13 +33,14 @@ self.addEventListener('fetch', e => {
     ));
     return;
   }
-  // App shell: cache-first
+  // App shell: network-first, fallback to cache
   e.respondWith(
-  fetch(e.request).then(res => {
-    if (res.ok && e.request.method === 'GET') {
-      const copy = res.clone();
-      caches.open(CACHE_NAME).then(c => c.put(e.request, copy));
-    }
-    return res;
-  }).catch(() => caches.match(e.request).then(cached => cached || (e.request.mode === 'navigate' ? caches.match('./offline.html') : undefined)))
-);
+    fetch(e.request).then(res => {
+      if (res.ok && e.request.method === 'GET') {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then(c => c.put(e.request, copy));
+      }
+      return res;
+    }).catch(() => caches.match(e.request).then(cached => cached || (e.request.mode === 'navigate' ? caches.match('./offline.html') : undefined)))
+  );
+});
