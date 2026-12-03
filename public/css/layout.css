@@ -595,3 +595,28 @@ body:has(.auth-split) .sidebar {
     height: 100vh;
   }
 }
+/* ===== Login: αφαίρεση κενού scroll στο κινητό ===== */
+html:has(.auth-split),
+body:has(.auth-split) {
+  height: 100%;
+  overflow: hidden;
+}
+body:has(.auth-split) #app {
+  padding: 0 !important;
+  min-height: 0;
+}
+.auth-split {
+  height: 100vh;
+  height: 100dvh;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+}
+.auth-panel {
+  padding-bottom: calc(32px + env(safe-area-inset-bottom, 0px));
+}
+@media (min-width: 1024px) {
+  .auth-panel {
+    height: 100vh;
+    height: 100dvh;
+  }
+}
