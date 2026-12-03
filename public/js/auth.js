@@ -1,5 +1,5 @@
 // Auth UI logic
-import { t } from './i18n.js';
+import { t, getLang } from './i18n.js';
 import { getState, setState } from './store.js';
 import { signIn, signUp, signOut, getUser, isDemo, sendDemoOTP, verifyDemoOTP, resetDemoPassword, updateProfile, changePassword, deleteUserData, getWishlist } from './db.js';
 import { showToast, icons } from './ui.js';
@@ -60,6 +60,22 @@ export function renderLogin(container) {
         <a href="#/forgot-password" style="font-size:14px">${t('auth.forgot')}</a>
       </div>
     </div>`;
+
+  // Τυλίγει την υπάρχουσα φόρμα σε split layout με φωτογραφία
+  const isGreek = getLang() === 'gr';
+  const loginFormHtml = container.innerHTML;
+  container.innerHTML = `
+    <div class="auth-split">
+      <aside class="auth-hero" aria-hidden="true">
+        <div class="auth-hero-content">
+          <span class="auth-hero-brand">Atlas Inc.</span>
+          <p class="auth-hero-title">${isGreek ? 'Ο εξοπλισμός σας, πάντα σε λειτουργία.' : 'Keeping your equipment running.'}</p>
+          <p class="auth-hero-text">${isGreek ? 'Συντήρηση, επισκευές και ανταλλακτικά σε ένα σημείο.' : 'Maintenance, repairs and spare parts in one place.'}</p>
+        </div>
+      </aside>
+      <div class="auth-panel">${loginFormHtml}</div>
+    </div>`;
+
   const form = container.querySelector('#login-form');
   const pwToggle = container.querySelector('#login-pw-toggle');
   const pwInput = container.querySelector('#login-pw');
