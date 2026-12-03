@@ -26,6 +26,45 @@ function escapeHtml(s) {
   ));
 }
 
+async function sendConfirmationEmail(user, request) {
+  try {
+    if (!user?.email) {
+      console.error('Email error: ο συνδεδεμένος χρήστης δεν έχει email.');
+      return false;
+    }
+
+    const response = await fetch('https://api.emailjs.com/api/v1.0/email/send', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        service_id: 'service_wfezah2',
+        template_id: 'template_3it99di',
+        user_id: 'KxB_JQrksQ6YpZ0tp',
+        template_params: {
+          to_email: user.email,
+          to_name: user.full_name || user.email,
+          request_id: request.id,
+          equipment: request.equipment || '-',
+          priority: request.priority || '-',
+          description: request.description || '-',
+        },
+      }),
+    });
+
+    if (!response.ok) {
+      console.error('Email error:', await response.text());
+      return false;
+    }
+
+    return true;
+  } catch (error) {
+    console.error('Email error:', error);
+    return false;
+  }
+}
+
 // ===== HEADER =====
 function renderHeader() {
   const header = document.getElementById('top-header');
@@ -68,82 +107,80 @@ function renderHeader() {
 
   const backBtn = header.querySelector('#header-back');
   backBtn?.addEventListener('click', () => history.back());
-header.querySelector('#profile-btn')?.addEventListener('click', event => {
-  // Αν δεν είναι συνδεδεμένος, συνεχίζει κανονικά στο login.
-  if (!getState().user) return;
 
-  // Σταματά τη μετάβαση στις Ρυθμίσεις.
-  event.preventDefault();
+  header.querySelector('#profile-btn')?.addEventListener('click', event => {
+    if (!getState().user) return;
 
-  // Αποφυγή πολλαπλών popup.
-  if (document.getElementById('logout-confirm')) return;
+    event.preventDefault();
 
-  const isGreek = getLang() === 'gr';
+    if (document.getElementById('logout-confirm')) return;
 
-  const overlay = showModal(`
-    <h3 id="logout-title">
-      ${isGreek ? 'Αποσύνδεση' : 'Sign out'}
-    </h3>
+    const isGreek = getLang() === 'gr';
 
-    <p style="margin:12px 0;color:var(--secondary)">
-      ${isGreek
-        ? 'Θέλεις σίγουρα να αποσυνδεθείς;'
-        : 'Are you sure you want to sign out?'}
-    </p>
-
-    <div style="display:flex;gap:12px;margin-top:20px">
-      <button
-        type="button"
-        class="btn btn-secondary"
-        style="flex:1"
-        id="logout-cancel"
-      >
-        ${isGreek ? 'Ακύρωση' : 'Cancel'}
-      </button>
-
-      <button
-        type="button"
-        class="btn btn-danger"
-        style="flex:1"
-        id="logout-confirm"
-      >
+    const overlay = showModal(`
+      <h3 id="logout-title">
         ${isGreek ? 'Αποσύνδεση' : 'Sign out'}
-      </button>
-    </div>
-  `);
+      </h3>
 
-  const dialog = overlay.querySelector('.modal-content');
-  dialog.setAttribute('role', 'dialog');
-  dialog.setAttribute('aria-modal', 'true');
-  dialog.setAttribute('aria-labelledby', 'logout-title');
+      <p style="margin:12px 0;color:var(--secondary)">
+        ${isGreek
+          ? 'Θέλεις σίγουρα να αποσυνδεθείς;'
+          : 'Are you sure you want to sign out?'}
+      </p>
 
-  overlay.querySelector('#logout-cancel').addEventListener('click', () => {
-    closeModal(overlay);
-    header.querySelector('#profile-btn')?.focus();
-  });
+      <div style="display:flex;gap:12px;margin-top:20px">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          style="flex:1"
+          id="logout-cancel"
+        >
+          ${isGreek ? 'Ακύρωση' : 'Cancel'}
+        </button>
 
-  overlay.querySelector('#logout-confirm').addEventListener('click', async event => {
-    const button = event.currentTarget;
-    button.disabled = true;
+        <button
+          type="button"
+          class="btn btn-danger"
+          style="flex:1"
+          id="logout-confirm"
+        >
+          ${isGreek ? 'Αποσύνδεση' : 'Sign out'}
+        </button>
+      </div>
+    `);
 
-    try {
-      await signOut();
-      setState({ user: null, wishlist: [] });
+    const dialog = overlay.querySelector('.modal-content');
+    dialog.setAttribute('role', 'dialog');
+    dialog.setAttribute('aria-modal', 'true');
+    dialog.setAttribute('aria-labelledby', 'logout-title');
+
+    overlay.querySelector('#logout-cancel').addEventListener('click', () => {
       closeModal(overlay);
-      navigate('#/login');
-      renderNav();
-      renderHeader();
-    } catch (error) {
-      button.disabled = false;
-      showToast(
-        error.message || (isGreek
-          ? 'Η αποσύνδεση απέτυχε. Δοκίμασε ξανά.'
-          : 'Sign out failed. Please try again.'),
-        'error'
-      );
-    }
+      header.querySelector('#profile-btn')?.focus();
+    });
+
+    overlay.querySelector('#logout-confirm').addEventListener('click', async event => {
+      const button = event.currentTarget;
+      button.disabled = true;
+
+      try {
+        await signOut();
+        setState({ user: null, wishlist: [] });
+        closeModal(overlay);
+        navigate('#/login');
+        renderNav();
+        renderHeader();
+      } catch (error) {
+        button.disabled = false;
+        showToast(
+          error.message || (isGreek
+            ? 'Η αποσύνδεση απέτυχε. Δοκίμασε ξανά.'
+            : 'Sign out failed. Please try again.'),
+          'error'
+        );
+      }
+    });
   });
-}); 
 }
 
 // ===== NAV =====
@@ -344,20 +381,22 @@ function renderRequest(container, params) {
 
       if (error) throw error;
 
-      // Αποστολή email επιβεβαίωσης (δεν μπλοκάρει την επιτυχία του αιτήματος)
-      try {
-        const { error: fnError } = await supabase.functions.invoke('send-request-confirmation', {
-          body: { request_id: data.id },
-        });
-        if (fnError) console.error('Email error:', fnError);
-      } catch (mailErr) {
-        console.error('Email error:', mailErr);
-      }
+      const emailSent = await sendConfirmationEmail(getState().user, data);
 
       resetButton();
       form.reset();
       container.querySelectorAll('.chip-group .chip').forEach(c => c.classList.remove('active'));
-      showSuccessModal();
+
+      if (!emailSent) {
+        showToast(
+          getLang() === 'gr'
+            ? 'Το αίτημα καταχωρήθηκε, αλλά δεν ήταν δυνατή η αποστολή email επιβεβαίωσης.'
+            : 'Your request was submitted, but the confirmation email could not be sent.',
+          'error'
+        );
+      } else {
+        showSuccessModal();
+      }
     } catch (err) {
       console.error(err);
       resetButton();
