@@ -42,3 +42,21 @@ end;
 $$;
 
 create trigger on_auth_user_created after insert on auth.users for each row execute function public.handle_new_user();
+
+create table public.requests (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users(id) on delete cascade,
+  center_name text,
+  title text not null,
+  message text,
+  status text not null default 'pending',
+  created_at timestamptz not null default now()
+);
+
+alter table public.requests enable row level security;
+
+create policy "own requests select" on public.requests
+  for select using (auth.uid() = user_id);
+
+create policy "own requests insert" on public.requests
+  for insert with check (auth.uid() = user_id);
