@@ -1,5 +1,5 @@
 // Atlas Inc. INDUSTRIAL — Main Entry Point
-import { initDB, isDemo, getWishlist, addWishlistItem, removeWishlistItem, supabase } from './db.js';
+import { initDB, getWishlist, addWishlistItem, removeWishlistItem, supabase } from './db.js';
 import { getState, setState, subscribe, setTheme, toggleTheme } from './store.js';
 import { registerRoute, navigate, initRouter, setBeforeEach } from './router.js';
 import { t, getLang, setLang } from './i18n.js';
