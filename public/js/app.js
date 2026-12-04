@@ -71,6 +71,10 @@ function renderHeader() {
   if (!header) return;
 
   const state = getState();
+  const user = state.user;
+  const rawName = user ? (user.user_metadata?.full_name || user.full_name || user.email || '') : '';
+  const displayName = escapeHtml(rawName);
+  const initial = escapeHtml((rawName.trim().charAt(0) || 'U').toUpperCase());
 
   header.innerHTML = `
     <button class="header-back hidden" id="header-back" aria-label="Back">${icons.back}</button>
@@ -79,6 +83,7 @@ function renderHeader() {
       Atlas Inc.
     </a>
     <span class="header-spacer"></span>
+    ${user ? `<span class="header-user" title="${displayName}">${displayName}</span>` : ''}
     <div class="header-actions">
       <div class="lang-toggle">
         <button class="${getLang() === 'gr' ? 'active' : ''}" data-lang="gr">GR</button>
@@ -86,7 +91,7 @@ function renderHeader() {
       </div>
       <button class="theme-toggle" aria-label="Toggle theme">${state.theme === 'dark' ? icons.sun : icons.moon}</button>
       <a href="#/wishlist" class="avatar-btn" aria-label="${t('nav.wishlist')}">${icons.heart}</a>
-      <a href="${state.user ? '#/settings' : '#/login'}" id="profile-btn" class="avatar-btn" aria-label="${state.user ? t('nav.settings') : t('nav.login')}">${icons.user}</a>
+      <a href="${user ? '#/settings' : '#/login'}" id="profile-btn" class="avatar-btn" aria-label="${user ? t('nav.settings') : t('nav.login')}">${user ? `<span class="avatar-initial">${initial}</span>` : icons.user}</a>
     </div>`;
 
   header.querySelector('.theme-toggle')?.addEventListener('click', () => {
@@ -329,7 +334,7 @@ function renderRequest(container, params) {
         <div class="input-group fade-up"><label>${t('req.service')}</label><div class="chip-group" data-name="service">${serviceTypes.map(service => `<button type="button" class="chip${preService === service.k ? ' active' : ''}" data-value="${service.k}">${service.l}</button>`).join('')}</div><div class="input-error"></div></div>
         <div class="input-group fade-up"><label>${t('req.desc')}</label><textarea class="input-field" id="req-desc" required minlength="10" rows="4"></textarea><div class="input-error"></div></div>
         <div class="input-group fade-up"><label>${t('req.priority')}</label><div class="chip-group" data-name="priority">${priorities.map(priority => `<button type="button" class="chip" data-value="${priority.k}">${priority.l}</button>`).join('')}</div><div class="input-error"></div></div>
-        <div class="input-group fade-up"><label>${t('req.name')}</label><input class="input-field" id="req-name" required value="${state.user?.full_name || ''}"><div class="input-error"></div></div>
+        <div class="input-group fade-up"><label>${t('req.name')}</label><input class="input-field" id="req-name" required value="${escapeHtml(state.user?.user_metadata?.full_name || state.user?.full_name || '')}"><div class="input-error"></div></div>
         <div class="input-group fade-up"><label>${t('req.email')}</label><input type="email" class="input-field" id="req-email" required value="${state.user?.email || ''}"><div class="input-error"></div></div>
         <div class="input-group fade-up"><label>${t('req.phone')}</label><input type="tel" class="input-field" id="req-phone" required><div class="input-error"></div></div>
         <div class="input-group fade-up"><label>${t('req.company')}</label><input class="input-field" id="req-company"><div class="input-error"></div></div>
@@ -591,7 +596,7 @@ function renderSettings(container) {
     <h2 class="fade-up">${t('set.title')}</h2>
     <div class="card fade-up" style="margin-top:24px">
       <h3>${t('set.name')}</h3>
-      <div class="input-group" style="margin-top:12px"><input class="input-field" id="set-name" value="${state.user?.full_name || ''}"></div>
+      <div class="input-group" style="margin-top:12px"><input class="input-field" id="set-name" value="${escapeHtml(state.user?.user_metadata?.full_name || state.user?.full_name || '')}"></div>
       <button class="btn btn-primary" id="save-name" style="width:100%">${t('set.save')}</button>
     </div>
     <div class="card fade-up" style="margin-top:16px">
@@ -620,6 +625,7 @@ function renderSettings(container) {
     if (!name) return;
 
     await updateProfile({ full_name: name });
+    state.user.user_metadata = { ...(state.user.user_metadata || {}), full_name: name };
     state.user.full_name = name;
     setState({ user: state.user });
     showToast('✓', 'success');
