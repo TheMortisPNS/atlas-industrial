@@ -445,6 +445,7 @@ textarea {
     font-size: 15px;
     white-space: nowrap;
     overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .header-brand svg {
@@ -458,7 +459,8 @@ textarea {
   }
 
   .lang-toggle {
-    display: none;
+    display: flex;
+    flex: 0 0 auto;
   }
 
   .theme-toggle,
