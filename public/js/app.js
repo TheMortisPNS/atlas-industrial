@@ -596,7 +596,7 @@ function renderSettings(container) {
     <h2 class="fade-up">${t('set.title')}</h2>
     <div class="card fade-up" style="margin-top:24px">
       <h3>${t('set.name')}</h3>
-      <div class="input-group" style="margin-top:12px"><input class="input-field" id="set-name" value="${escapeHtml(state.user?.user_metadata?.full_name || state.user?.full_name || '')}"></div>
+    <div class="input-group" style="margin-top:12px"><input class="input-field" id="set-name" value="${escapeHtml(state.user?.user_metadata?.full_name || state.user?.full_name || '')}"></div>
       <button class="btn btn-primary" id="save-name" style="width:100%">${t('set.save')}</button>
     </div>
     <div class="card fade-up" style="margin-top:16px">
@@ -625,6 +625,7 @@ function renderSettings(container) {
     if (!name) return;
 
     await updateProfile({ full_name: name });
+    state.user.user_metadata = { ...(state.user.user_metadata || {}), full_name: name };
     state.user.user_metadata = { ...(state.user.user_metadata || {}), full_name: name };
     state.user.full_name = name;
     setState({ user: state.user });
