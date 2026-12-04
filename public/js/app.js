@@ -209,7 +209,10 @@ function renderNav() {
   const bottomNav = document.getElementById('bottom-nav');
   const sidebar = document.getElementById('sidebar');
 
-  if (bottomNav) bottomNav.innerHTML = html;
+  if (bottomNav) {
+    const historyLabel = getLang() === 'gr' ? 'Ιστορικό' : 'History';
+    bottomNav.innerHTML = html + `<a href="#/my-requests" class="nav-item" data-route="#/my-requests">${icons.clipboard}<span>${historyLabel}</span></a>`;
+  }
 
   if (sidebar) {
     const myReqLabel = getLang() === 'gr' ? 'Τα αιτήματά μου' : 'My requests';
