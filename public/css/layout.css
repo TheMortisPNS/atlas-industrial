@@ -638,3 +638,32 @@ body:has(.auth-split) #app {
     padding: 32px 16px;
   }
 }
+
+/* Logged-in user in header */
+.header-user {
+  display: none;
+  max-width: 180px;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--secondary);
+}
+
+.avatar-initial {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--accent);
+}
+
+@media (min-width: 768px) {
+  .header-user {
+    display: block;
+  }
+}
