@@ -47,6 +47,8 @@ export async function updateProfile({ full_name }) {
   const user = await getUser();
   const { error } = await supabase.from('profiles').update({ full_name }).eq('id', user.id);
   if (error) throw error;
+  const { error: metaError } = await supabase.auth.updateUser({ data: { full_name } });
+  if (metaError) throw metaError;
 }
 
 export async function changePassword({ currentPassword, newPassword }) {
