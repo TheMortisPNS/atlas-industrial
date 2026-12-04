@@ -1,7 +1,7 @@
 // Auth UI logic
 import { t, getLang } from './i18n.js';
 import { getState, setState } from './store.js';
-import { signIn, signUp, signOut, getUser, isDemo, sendDemoOTP, verifyDemoOTP, resetDemoPassword, updateProfile, changePassword, deleteUserData, getWishlist } from './db.js';
+import { signIn, signUp, signOut, getUser, sendPasswordReset, updateProfile, changePassword, deleteUserData, getWishlist } from './db.js';
 import { showToast, icons } from './ui.js';
 import { navigate } from './router.js';
 
@@ -35,7 +35,6 @@ export function renderLogin(container) {
   container.innerHTML = `
     <div class="page" style="max-width:420px;margin:0 auto">
       <h2 class="fade-up">${t('auth.login')}</h2>
-      <p class="caption fade-up" style="margin:8px 0 24px">${isDemo ? t('auth.demoMode') : t('auth.supaMode')}</p>
       <form id="login-form">
         <div class="input-group fade-up">
           <label for="login-email">${t('auth.email')}</label>
@@ -52,7 +51,6 @@ export function renderLogin(container) {
         </div>
         <button type="submit" class="btn btn-primary fade-up" style="width:100%;margin-top:8px" id="login-submit">${t('auth.login')}</button>
       </form>
-      <button class="btn btn-secondary fade-up" style="width:100%;margin-top:12px" id="demo-btn">${t('auth.demo')}</button>
       <div style="text-align:center;margin-top:16px" class="fade-up">
         <a href="#/register" style="font-size:14px">${t('auth.noAccount')} ${t('auth.register')}</a>
       </div>
@@ -80,10 +78,6 @@ export function renderLogin(container) {
   const pwToggle = container.querySelector('#login-pw-toggle');
   const pwInput = container.querySelector('#login-pw');
   pwToggle?.addEventListener('click', () => { pwInput.type = pwInput.type === 'password' ? 'text' : 'password'; pwToggle.innerHTML = pwInput.type === 'password' ? icons.eye : icons.eyeOff; });
-  container.querySelector('#demo-btn')?.addEventListener('click', () => {
-    container.querySelector('#login-email').value = 'demo@atlas.gr';
-    pwInput.value = 'Demo1234!';
-  });
   form?.addEventListener('submit', async e => {
     e.preventDefault();
     const btn = container.querySelector('#login-submit');
@@ -106,7 +100,6 @@ export function renderRegister(container) {
   container.innerHTML = `
     <div class="page" style="max-width:420px;margin:0 auto">
       <h2 class="fade-up">${t('auth.register')}</h2>
-      <p class="caption fade-up" style="margin:8px 0 24px">${isDemo ? t('auth.demoMode') : t('auth.supaMode')}</p>
       <form id="reg-form">
         <div class="input-group fade-up"><label>${t('auth.name')}</label><input type="text" class="input-field" id="reg-name" required><div class="input-error"></div></div>
         <div class="input-group fade-up"><label>${t('auth.email')}</label><input type="email" class="input-field" id="reg-email" required><div class="input-error"></div></div>
@@ -157,48 +150,30 @@ export function renderRegister(container) {
 }
 
 export function renderForgotPassword(container) {
-  let step = 1, otpEmail = '', demoCode = '';
-  function render() {
-    if (step === 1) {
-      container.innerHTML = `<div class="page" style="max-width:420px;margin:0 auto">
-        <h2 class="fade-up">${t('forgot.title')}</h2>
-        <form id="forgot-form" style="margin-top:24px">
-          <div class="input-group fade-up"><label>${t('auth.email')}</label><input type="email" class="input-field" id="forgot-email" required><div class="input-error"></div></div>
-          <button type="submit" class="btn btn-primary fade-up" style="width:100%">${t('forgot.send')}</button>
-        </form></div>`;
-      container.querySelector('#forgot-form')?.addEventListener('submit', e => {
-        e.preventDefault();
-        otpEmail = container.querySelector('#forgot-email').value.trim();
-        try { demoCode = sendDemoOTP(otpEmail); step = 2; render(); } catch(err) { showToast(err.message, 'error'); }
-      });
-    } else if (step === 2) {
-      container.innerHTML = `<div class="page" style="max-width:420px;margin:0 auto">
-        <h2 class="fade-up">${t('forgot.code')}</h2>
-        ${isDemo ? `<div class="card fade-up" style="margin:16px 0;text-align:center;border-color:var(--accent)"><p class="eyebrow">${t('forgot.demo')}</p><p style="font-size:28px;font-weight:700;letter-spacing:8px;margin-top:8px">${demoCode}</p></div>` : ''}
-        <form id="otp-form" style="margin-top:24px">
-          <div class="input-group fade-up"><label>${t('forgot.code')}</label><input type="text" class="input-field" id="otp-code" required maxlength="6" inputmode="numeric" style="text-align:center;letter-spacing:8px;font-size:24px"><div class="input-error"></div></div>
-          <button type="submit" class="btn btn-primary fade-up" style="width:100%">${t('forgot.verify')}</button>
-        </form></div>`;
-      container.querySelector('#otp-form')?.addEventListener('submit', e => {
-        e.preventDefault();
-        try { verifyDemoOTP(container.querySelector('#otp-code').value.trim()); step = 3; render(); } catch(err) { showToast(err.message, 'error'); }
-      });
-    } else {
-      container.innerHTML = `<div class="page" style="max-width:420px;margin:0 auto">
-        <h2 class="fade-up">${t('forgot.newPw')}</h2>
-        <form id="reset-form" style="margin-top:24px">
-          <div class="input-group fade-up"><label>${t('forgot.newPw')}</label><input type="password" class="input-field" id="reset-pw" required minlength="8"><div class="input-error"></div></div>
-          <div class="input-group fade-up"><label>${t('auth.confirmPw')}</label><input type="password" class="input-field" id="reset-pw2" required><div class="input-error"></div></div>
-          <button type="submit" class="btn btn-primary fade-up" style="width:100%">${t('forgot.reset')}</button>
-        </form></div>`;
-      container.querySelector('#reset-form')?.addEventListener('submit', async e => {
-        e.preventDefault();
-        const pw1 = container.querySelector('#reset-pw').value;
-        const pw2 = container.querySelector('#reset-pw2').value;
-        if (pw1 !== pw2) { showToast(t('auth.pwMismatch'), 'error'); return; }
-        try { await resetDemoPassword(otpEmail, pw1); showToast('✓', 'success'); navigate('#/login'); } catch(err) { showToast(err.message, 'error'); }
-      });
+  container.innerHTML = `<div class="page" style="max-width:420px;margin:0 auto">
+    <h2 class="fade-up">${t('forgot.title')}</h2>
+    <form id="forgot-form" style="margin-top:24px">
+      <div class="input-group fade-up"><label>${t('auth.email')}</label><input type="email" class="input-field" id="forgot-email" required><div class="input-error"></div></div>
+      <button type="submit" class="btn btn-primary fade-up" style="width:100%">${t('forgot.send')}</button>
+    </form></div>`;
+
+  container.querySelector('#forgot-form')?.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = container.querySelector('#forgot-form button[type="submit"]');
+    const email = container.querySelector('#forgot-email').value.trim();
+    btn.disabled = true;
+    try {
+      await sendPasswordReset(email);
+      showToast(
+        getLang() === 'gr'
+          ? 'Σου στείλαμε email επαναφοράς κωδικού. Έλεγξε τα εισερχόμενά σου.'
+          : 'We sent you a password reset email. Please check your inbox.',
+        'success'
+      );
+      navigate('#/login');
+    } catch (err) {
+      showToast(err.message, 'error');
+      btn.disabled = false;
     }
-  }
-  render();
+  });
 }
